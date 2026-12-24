@@ -90,7 +90,6 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
     private static final int ROTATION_ANIMATION_DURATION_MS = 300;
 
     private final Executor mThreadExecutor = Executors.newFixedThreadPool(2);
-    private final ConditionVariable mWebcamControllerReady = new ConditionVariable();
 
     private boolean mTextureViewSetup = false;
     private Size mPreviewSize;
@@ -173,51 +172,7 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
                                             TAG,
                                             "onSurfaceTextureAvailable " + width + " x " + height);
                                 }
-                                mWebcamControllerReady.block();
-
-                                if (!mTextureViewSetup) {
-                                    setupTextureViewLayout();
-                                }
-
-                                if (mWebcamController == null) {
-                                    return;
-                                }
-                                mWebcamController.setOnDestroyedCallback(() -> onWebcamDestroyed());
-
-                                if (mPreviewSize == null) {
-                                    return;
-                                }
-                                mWebcamController.setPreviewSurfaceTexture(
-                                        texture, mPreviewSize, mPreviewSizeChangeListener);
-                                List<CameraId> availableCameraIds =
-                                        mWebcamController.getAvailableCameraIds();
-                                if (availableCameraIds != null && availableCameraIds.size() > 1) {
-                                    setupSwitchCameraSelector();
-                                    mToggleCameraButton.setVisibility(View.VISIBLE);
-                                    if (canToggleCamera()) {
-                                        mToggleCameraButton.setOnClickListener(v -> toggleCamera());
-                                    } else {
-                                        mToggleCameraButton.setOnClickListener(
-                                                v ->
-                                                        mCameraPickerDialog.show(
-                                                                getSupportFragmentManager(),
-                                                                "CameraPickerDialog"));
-                                    }
-                                    mToggleCameraButton.setOnLongClickListener(
-                                            v -> {
-                                                mCameraPickerDialog.show(
-                                                        getSupportFragmentManager(),
-                                                        "CameraPickerDialog");
-                                                return true;
-                                            });
-                                } else {
-                                    mToggleCameraButton.setVisibility(View.GONE);
-                                }
-                                rotateUiByRotationDegrees(mWebcamController.getCurrentRotation());
-                                mWebcamController.setRotationUpdateListener(
-                                        rotation -> {
-                                            rotateUiByRotationDegrees(rotation);
-                                        });
+                                setupPreview(texture);
                             });
                 }
 
@@ -244,6 +199,58 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
                 public void onSurfaceTextureUpdated(SurfaceTexture texture) {}
             };
 
+    /**
+     * Starts the preview on the texture. It needs both the surface and the service, so it is called
+     * when either of them arrives and does nothing until the other one has. Neither can be waited
+     * for: both are delivered on the main thread.
+     */
+    private void setupPreview(SurfaceTexture texture) {
+        if (mWebcamController == null) {
+            return;
+        }
+
+        if (!mTextureViewSetup) {
+            setupTextureViewLayout();
+        }
+
+        mWebcamController.setOnDestroyedCallback(() -> onWebcamDestroyed());
+
+        if (mPreviewSize == null) {
+            return;
+        }
+        mWebcamController.setPreviewSurfaceTexture(
+                texture, mPreviewSize, mPreviewSizeChangeListener);
+        List<CameraId> availableCameraIds =
+                mWebcamController.getAvailableCameraIds();
+        if (availableCameraIds != null && availableCameraIds.size() > 1) {
+            setupSwitchCameraSelector();
+            mToggleCameraButton.setVisibility(View.VISIBLE);
+            if (canToggleCamera()) {
+                mToggleCameraButton.setOnClickListener(v -> toggleCamera());
+            } else {
+                mToggleCameraButton.setOnClickListener(
+                        v ->
+                                mCameraPickerDialog.show(
+                                        getSupportFragmentManager(),
+                                        "CameraPickerDialog"));
+            }
+            mToggleCameraButton.setOnLongClickListener(
+                    v -> {
+                        mCameraPickerDialog.show(
+                                getSupportFragmentManager(),
+                                "CameraPickerDialog");
+                        return true;
+                    });
+        } else {
+            mToggleCameraButton.setVisibility(View.GONE);
+        }
+        rotateUiByRotationDegrees(mWebcamController.getCurrentRotation());
+        mWebcamController.setRotationUpdateListener(
+                rotation -> {
+                    rotateUiByRotationDegrees(rotation);
+                });
+    }
+
     private ServiceConnection mConnection =
             new ServiceConnection() {
                 @Override
@@ -256,7 +263,9 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
                     if (service != null) {
                         mWebcamController = service.getWebcamControllerImpl();
                     }
-                    mWebcamControllerReady.open();
+                    if (mTextureView.isAvailable()) {
+                        setupPreview(mTextureView.getSurfaceTexture());
+                    }
                 }
 
                 @Override
@@ -789,8 +798,7 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
         // available, and "onSurfaceTextureAvailable" will not be called. In that case, we can open
         // a camera and start preview from here (otherwise, we wait until the surface is ready in
         // the SurfaceTextureListener).
-        if (mTextureView.isAvailable()) {
-            mWebcamControllerReady.block();
+        if (mTextureView.isAvailable() && mWebcamController != null) {
             if (!mTextureViewSetup) {
                 setupTextureViewLayout();
                 mTextureViewSetup = true;
