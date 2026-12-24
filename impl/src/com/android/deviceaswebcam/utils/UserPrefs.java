@@ -55,6 +55,23 @@ public class UserPrefs {
     }
 
     /**
+     * Read the stored lens aperture for the given cameraId. Returns {@code defaultAperture} if no
+     * entry is found.
+     */
+    public synchronized float fetchAperture(String cameraId, float defaultAperture) {
+        return mPrefs.getFloat(mContext.getString(R.string.prefs_aperture_key, cameraId),
+                defaultAperture);
+    }
+
+    /**
+     * Write the provided lens aperture for the given cameraId to SharedPrefs.
+     */
+    public synchronized void storeAperture(String cameraId, float aperture) {
+        mPrefsEditor.putFloat(mContext.getString(R.string.prefs_aperture_key, cameraId), aperture);
+        mPrefsEditor.apply();
+    }
+
+    /**
      * Read and return the stored cameraId, or return {@code defaultCameraId} if no cameraId is
      * stored.
      */

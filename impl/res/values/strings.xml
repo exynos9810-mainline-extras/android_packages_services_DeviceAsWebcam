@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App title of DeviceAsWebcam -->
     <string name="app_label">Webcam Service</string>
     <!-- Accessibility description for the view finder texture view -->
@@ -31,6 +31,8 @@
     <!-- Accessibility description for the toggle high quality button -->
     <string name="toggle_high_quality_description_off">Switch High Quality off</string>
     <string name="toggle_high_quality_description_on">Switch High Quality on</string>
+    <!-- Description of the button that changes the lens aperture, e.g. "Aperture f/1.5" -->
+    <string name="toggle_aperture_description">Aperture <xliff:g id="aperture">%1$s</xliff:g></string>
     <!-- High Quality warning dialog -->
     <string name="hq_warning_dialog_title">High Quality Mode</string>
     <string name="hq_warning_dialog_content_1">High Quality Mode disables power optimizations to improve webcam quality. Using this mode may cause significant power draw which can heat up the device.</string>
@@ -44,6 +46,7 @@
     <string name="prefs_back_camera_id_key" translatable="false">back.camera.id</string>
     <string name="prefs_front_camera_id_key" translatable="false">front.camera.id</string>
     <string name="prefs_zoom_ratio_key" translatable="false">zoom.ratio.%s</string>
+    <string name="prefs_aperture_key" translatable="false">aperture.%1$s</string>
     <string name="prefs_high_quality_mode_enabled" translatable="false">high.quality.mode.enabled</string>
     <string name="prefs_high_quality_warning_enabled" translatable="false">high.quality.warning.enabled</string>
 

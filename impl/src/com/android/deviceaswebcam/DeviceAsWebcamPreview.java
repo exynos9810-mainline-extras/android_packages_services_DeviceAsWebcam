@@ -64,6 +64,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
@@ -77,6 +78,7 @@ import com.android.deviceaswebcam.view.CameraPickerDialog;
 import com.android.deviceaswebcam.view.ZoomController;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -107,6 +109,7 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
     private CameraPickerDialog mCameraPickerDialog;
 
     private ImageButton mHighQualityToggleButton;
+    private TextView mApertureButton;
     private boolean mIsWaitingOnHQToggle = false; // Read/Write on main thread only.
 
     private UserPrefs mUserPrefs;
@@ -512,6 +515,7 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
         mCameraPickerDialog.updateAvailableCameras(
                 createCameraListForPicker(), mWebcamController.getCameraInfo().getCameraId());
 
+        updateApertureButton();
         updateHighQualityButtonState(mWebcamController.isHighQualityModeEnabled());
         mHighQualityToggleButton.setOnClickListener(
                 v -> {
@@ -523,6 +527,41 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
                     mIsWaitingOnHQToggle = true;
                     toggleHQWithWarningIfNeeded();
                 });
+    }
+
+    private void updateApertureButton() {
+        if (mWebcamController == null || mWebcamController.getCameraInfo() == null) {
+            return;
+        }
+        if (mWebcamController.getCameraInfo().getApertures().length < 2) {
+            mApertureButton.setVisibility(View.GONE);
+            return;
+        }
+        showAperture(mWebcamController.getAperture());
+        mApertureButton.setVisibility(View.VISIBLE);
+    }
+
+    private void showAperture(float aperture) {
+        String label = String.format(Locale.getDefault(), "f/%.1f", aperture);
+        mApertureButton.setText(label);
+        mApertureButton.setContentDescription(
+                getString(R.string.toggle_aperture_description, label));
+    }
+
+    private void toggleAperture() {
+        if (mWebcamController == null || mWebcamController.getCameraInfo() == null) {
+            return;
+        }
+        float[] apertures = mWebcamController.getCameraInfo().getApertures();
+        float current = mWebcamController.getAperture();
+        for (int i = 0; i < apertures.length; i++) {
+            if (apertures[i] == current) {
+                float next = apertures[(i + 1) % apertures.length];
+                mWebcamController.setAperture(next);
+                showAperture(next);
+                return;
+            }
+        }
     }
 
     private void toggleHQWithWarningIfNeeded() {
@@ -611,6 +650,8 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
             mZoomController.setTextDisplayRotation(finalRotation, (int) animationDuration);
             mHighQualityToggleButton.animate()
                     .rotation(finalRotation).setDuration(animationDuration);
+            mApertureButton.animate()
+                    .rotation(finalRotation).setDuration(animationDuration);
         });
     }
 
@@ -667,6 +708,8 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
         mToggleCameraButton = findViewById(R.id.toggle_camera_button);
         mZoomController = findViewById(R.id.zoom_ui_controller);
         mHighQualityToggleButton = findViewById(R.id.high_quality_button);
+        mApertureButton = findViewById(R.id.aperture_button);
+        mApertureButton.setOnClickListener(v -> toggleAperture());
 
         // Use "seamless" animation for rotations as we fix the UI relative to the device.
         // "seamless" will make the transition invisible to the users.
@@ -862,6 +905,7 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
 
         mWebcamController.toggleCamera();
         setToggleCameraContentDescription();
+        updateApertureButton();
         mFocusIndicator.setVisibility(View.GONE);
         mMotionEventToZoomRatioConverter.reset(
                 mWebcamController.getZoomRatio(),
@@ -879,6 +923,7 @@ public class DeviceAsWebcamPreview extends FragmentActivity {
 
         mWebcamController.switchCamera(cameraId);
         setToggleCameraContentDescription();
+        updateApertureButton();
         mMotionEventToZoomRatioConverter.reset(
                 mWebcamController.getZoomRatio(),
                 mWebcamController.getCameraInfo().getZoomRatioRange());

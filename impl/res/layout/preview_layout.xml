@@ -65,6 +65,21 @@
                 android:padding="6dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_high_quality_on" />
+
+            <TextView
+                android:id="@+id/aperture_button"
+                android:layout_width="56dp"
+                android:layout_height="32dp"
+                android:layout_gravity="top|left"
+                android:layout_marginTop="28dp"
+                android:layout_marginLeft="72dp"
+                android:background="@drawable/ic_high_quality_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:textColor="@android:color/white"
+                android:textSize="13sp"
+                android:visibility="gone" />
         </androidx.cardview.widget.CardView>
     </FrameLayout>
 

@@ -31,11 +31,12 @@ public class CameraInfo {
     private final boolean mFacePrioritySupported;
     private final boolean mIsStreamUseCaseSupported;
     private final CameraCategory mCameraCategory;
+    private final float[] mApertures;
 
     public CameraInfo(CameraId cameraId, int lensFacing,
             int sensorOrientation, Range<Float> zoomRatioRange, Rect activeArraySize,
             boolean facePrioritySupported, boolean streamUseCaseSupported,
-            CameraCategory cameraCategory) {
+            CameraCategory cameraCategory, float[] apertures) {
         mCameraId = cameraId;
         mLensFacing = lensFacing;
         mSensorOrientation = sensorOrientation;
@@ -44,6 +45,14 @@ public class CameraInfo {
         mFacePrioritySupported = facePrioritySupported;
         mIsStreamUseCaseSupported = streamUseCaseSupported;
         mCameraCategory = cameraCategory;
+        mApertures = apertures == null ? new float[0] : apertures.clone();
+    }
+
+    /**
+     * Returns the lens apertures to choose from; fewer than two entries means it is fixed.
+     */
+    public float[] getApertures() {
+        return mApertures.clone();
     }
 
     /**

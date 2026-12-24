@@ -101,6 +101,18 @@ class WebcamControllerImpl(context: Context) : WebcamController() {
         synchronized(mLock) { mCameraController.zoomRatio = zoomRatio }
     }
 
+    /** Returns the lens aperture of the working camera. */
+    fun getAperture(): Float {
+        synchronized(mLock) {
+            return mCameraController.aperture
+        }
+    }
+
+    /** Sets the lens aperture of the working camera. */
+    fun setAperture(aperture: Float) {
+        synchronized(mLock) { mCameraController.aperture = aperture }
+    }
+
     /** Returns the [CameraInfo] of the working camera. */
     fun getCameraInfo(): CameraInfo? {
         synchronized(mLock) {

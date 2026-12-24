@@ -604,8 +604,9 @@ public class CameraController {
                         CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE),
                 isFacePrioritySupported(chars),
                 isStreamUseCaseSupported(chars),
-                cameraCategory
-        );
+                cameraCategory,
+                getCameraCharacteristic(physicalChars,
+                        CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES));
     }
 
     private CameraCategory calculateCameraCategoryByFocalLengths(
@@ -868,6 +869,9 @@ public class CameraController {
         }
         captureRequestBuilder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fpsRange);
         captureRequestBuilder.set(CaptureRequest.CONTROL_ZOOM_RATIO, mZoomRatio);
+        if (mCameraInfo.getApertures().length > 1) {
+            captureRequestBuilder.set(CaptureRequest.LENS_APERTURE, getAperture());
+        }
         captureRequestBuilder.addTarget(targetSurface);
         captureRequestBuilder.set(CaptureRequest.CONTROL_AF_MODE,
                 CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
@@ -1318,6 +1322,46 @@ public class CameraController {
                     mUserPrefs.storeZoomRatio(mCameraId.toString(), mZoomRatio);
                 } catch (CameraAccessException e) {
                     Log.e(TAG, "Failed to set zoom ratio to the working camera.", e);
+                }
+            }
+        });
+    }
+
+    /**
+     * Returns the aperture of the working camera: the one the user chose, else its widest.
+     * Zero if the camera does not report any.
+     */
+    public float getAperture() {
+        float[] apertures = mCameraInfo.getApertures();
+        if (apertures.length == 0) {
+            return 0f;
+        }
+        float stored = mUserPrefs.fetchAperture(mCameraId.toString(), apertures[0]);
+        for (float aperture : apertures) {
+            if (aperture == stored) {
+                return stored;
+            }
+        }
+        return apertures[0];
+    }
+
+    /**
+     * Sets the aperture of the working camera. It must be one that the camera offers.
+     */
+    public void setAperture(float aperture) {
+        mUserPrefs.storeAperture(mCameraId.toString(), aperture);
+        mServiceEventsExecutor.execute(() -> {
+            synchronized (mSerializationLock) {
+                if (mCameraDevice == null || mCaptureSession == null) {
+                    return;
+                }
+
+                try {
+                    mPreviewRequestBuilder.set(CaptureRequest.LENS_APERTURE, aperture);
+                    mCaptureSession.setSingleRepeatingRequest(mPreviewRequestBuilder.build(),
+                            mCameraCallbacksExecutor, mCaptureCallback);
+                } catch (CameraAccessException e) {
+                    Log.e(TAG, "Failed to set the aperture of the working camera.", e);
                 }
             }
         });
